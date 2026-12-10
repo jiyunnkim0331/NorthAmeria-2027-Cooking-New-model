@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>북미 Cooking 2027 신모델 대시보드</title>
+<meta name="claude:search" content="Dashboard for 41 planned 2027 appliance models by sales subsidiary (SEA, SECA), product type, production site, SRA/RTS week schedule and legacy-model mapping. Includes filters, KPI cards, bar charts, a week timeline and a searchable model table. Korean-language planning view.">
+<style>
+:root{--bg:#e9edf4;--card:#fff;--ink:#1d2433;--muted:#5b6578;--line:#c9d1df;--warn:#b45309}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,"Segoe UI","Malgun Gothic",sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+header{padding:24px 32px 4px}
+h1{margin:0;font-size:22px}
+.sub{color:var(--muted);margin-top:4px;font-size:13px}
+main{padding:14px 32px 40px;display:grid;gap:16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.kpi .v{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.kpi .l{color:var(--muted);font-size:12px;margin-top:2px}
+.kpi .s{color:var(--muted);font-size:12px;margin-top:6px}
+.filters{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.filters label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+.chk-group{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--muted);max-width:420px}
+.chk{display:flex;flex-wrap:wrap;gap:6px 14px}
+.chk label{flex-direction:row;align-items:center;gap:5px;font-size:13px;color:var(--ink);cursor:pointer}
+select,input,button{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+select,input{min-width:150px}
+button{cursor:pointer}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.card h2{font-size:15px;margin:0 0 2px}
+.card .hint{color:var(--muted);font-size:12px;margin-bottom:10px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-bottom:8px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.bar-row{display:grid;grid-template-columns:90px 1fr 36px;align-items:center;gap:8px;margin:6px 0;font-size:13px}
+.track{background:#eef1f7;border-radius:6px;height:18px;overflow:hidden;display:flex}
+.seg{height:100%}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.warn{color:var(--warn)}
+/* timeline */
+.tl{font-size:12px}
+.toggle{display:inline-flex;gap:4px;margin-bottom:10px}
+.toggle button{padding:4px 12px;font-size:12px}
+.toggle button.on{background:#1d2433;color:#fff;border-color:#1d2433}
+.tl-head,.tl-row{display:grid;grid-template-columns:460px 1fr;column-gap:36px;align-items:center}
+.tl-head{color:var(--muted);margin-bottom:4px}
+.tl-axis{position:relative;height:16px}
+.tl-axis span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.tl-row{height:34px;border-top:1px solid #f0f2f7}
+.tl-label{display:grid;grid-template-columns:100px 50px 96px 140px 50px;gap:6px;align-items:center;white-space:nowrap;overflow:hidden;padding-right:10px}
+.tl-cols{font-weight:600;color:#414a5e}
+.tl-track{position:relative;height:100%;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(100%/60 * 4 - 1px),#eef1f7 calc(100%/60 * 4 - 1px),#eef1f7 calc(100%/60 * 4));}
+.tl-bar{position:absolute;top:19px;height:4px;border-radius:2px;opacity:.55}
+.tl-dot,.tl-end{position:absolute;top:21px;width:9px;height:9px;transform:translate(-50%,-50%)}
+.tl-dot{border-radius:50%}
+.tl-end{transform:translate(-50%,-50%) rotate(45deg);border-radius:2px;background:#fff;border:2px solid}
+.wk-lbl{position:absolute;top:0;transform:translateX(-50%);font-size:12px;font-weight:600;line-height:14px;color:var(--text-primary);white-space:nowrap}
+.tl-year{position:absolute;top:0;bottom:0;border-left:1px dashed #94a3b8}
+.mo-row{height:16px;margin-bottom:2px}
+.tl-axis .mo{transform:none;text-align:center;border-left:1px solid #cbd2e0;overflow:hidden;font-weight:600;color:#414a5e}
+/* table */
+.tbl-scroll{max-height:480px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{background:#e9edf4;position:sticky;top:0;font-weight:600;color:#414a5e;z-index:1}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;color:#fff}
+.note{font-size:12px;color:var(--muted);line-height:1.6}
+.mrt-link{cursor:pointer}
+.mrt-ox{display:inline-block;margin-left:6px;min-width:18px;text-align:center;font-size:11px;font-weight:700;border-radius:4px;padding:0 4px;vertical-align:1px}
+.mrt-ox.ok{background:#dcfce7;color:#166534}
+.mrt-ox.no{background:#f1f5f9;color:#94a3b8}
+.mrt-link:hover{text-decoration:underline}
+.modal{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:24px;z-index:50}
+.modal[hidden]{display:none}
+.modal-box{background:#fff;border-radius:14px;width:min(860px,100%);max-height:88vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.modal-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line)}
+.modal-title{font-size:16px;font-weight:700}
+.modal-ctl{padding:10px 20px;border-bottom:1px solid var(--line)}
+.modal-ctl .toggle{flex-wrap:wrap;margin:0}
+.modal-body{overflow:auto;padding:0 20px 8px}
+.mrt-tbl{font-size:13px}
+.mrt-tbl td{white-space:normal;vertical-align:top;border-bottom:1px solid #f0f2f7}
+.mrt-tbl td.spec{width:42%;color:#414a5e}
+.mrt-tbl th{background:#f1f3f9;text-align:left;font-weight:600;color:#414a5e;padding:8px 6px;position:sticky;top:0;z-index:1;white-space:nowrap}
+.mrt-tbl tr.mrt-grp td{background:#f8f9fc;font-weight:700;color:var(--ink);padding-top:12px}
+@media(max-width:980px){.grid2{grid-template-columns:1fr}header,main{padding-left:16px;padding-right:16px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>북미 Cooking 2027 신모델 대시보드</h1>
+  <div class="sub">출처: 2027 법인별 신모델 리스트.xlsx (시트 1) · 필터를 바꾸면 모든 차트와 표가 함께 바뀝니다 · 주차(W)는 2027년 기준 · SRA W53은 2026년 주차</div>
+</header>
+
+<main>
+  <div class="filters">
+    <label>개요<select id="fOverview"></select></label>
+    <div class="chk-group"><span>법인 (Sales)</span><div class="toggle" id="fSales"></div></div>
+    <div class="chk-group"><span>제품 유형 (Type)</span><div class="toggle" id="fType"></div></div>
+    <div class="chk-group"><span>생산 사이트 (Site)</span><div class="toggle" id="fSite"></div></div>
+    <label>모델 검색<input id="fQ" type="search" placeholder="모델코드 / 프로젝트 / 기존모델"></label>
+    <button id="fReset" type="button">초기화</button>
+  </div>
+
+
+  <section class="card">
+    <h2>출시 일정 타임라인</h2>
+    <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:10px 14px;margin:0 0 12px;font-size:13px;color:#1e3a8a;line-height:1.8">
+  <div style="font-weight:600;margin-bottom:2px">타임라인 읽는 법</div>
+  <div>● SRA 주차 → ◇ RTS 주차 (RTS 주차는 <b>Earliest</b> 기준, 가장 빠른 출시 가능 주차)</div>
+  <div>SRA W53은 2026년 주차로 봅니다 · RTS 미입력 모델은 ●만 표시</div>
+</div>
+    <div class="tl" id="timeline"></div>
+  </section>
+
+  <section class="card">
+    <h2>모델 목록</h2>
+    <div class="hint" id="count"></div>
+    <div class="tbl-scroll">
+      <table>
+        <thead><tr><th>개요</th><th>Type</th><th>Project</th><th>Item</th><th>Sales</th><th>SRA(W)</th><th>RTS(W)</th><th>사이트</th><th>기존 모델</th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div class="note" style="margin-top:10px">※ 미입력 표시: RTS 주차 공란, 기존 모델 공란. '-' 는 기존 모델 없음(신규)으로 표시.</div>
+  </section>
+  <section class="kpis" id="kpis"></section>
+</main>
+
+
+<script>
+const RAW = [{"overview":"F/S 6311 신모델","sales":"SEA","type":"Range","project":"NFE70J/30","item":"NFE70J63SRAA","sra":"W15","rts":"W23","site":"TSE","old":""},{"overview":"F/S 6311 신모델","sales":"SEA","type":"Range","project":"NFE70J/30","item":"NFE70J63XRAA","sra":"W3","rts":"W11","site":"TSE","old":""},{"overview":"F/S 6311 신모델","sales":"SEA","type":"Range","project":"NFG70J/30","item":"NFG70J60SRAA","sra":"W15","rts":"W23","site":"TSE","old":""},{"overview":"1.8 cu.ft OTR","sales":"SEA","type":"OTR","project":"ME70JM/30","item":"ME70J1800EAA","sra":"W53","rts":"W5","site":"Galanz","old":"ME17F7021MT/AA"},{"overview":"1.8 cu.ft OTR","sales":"SEA","type":"OTR","project":"ME70JM/30","item":"ME70J1801RAA","sra":"W21","rts":"","site":"Galanz","old":""},{"overview":"1.9 cu.ft OTR","sales":"SEA","type":"OTR","project":"ME70JM/30","item":"ME70J1920RAA","sra":"W53","rts":"W5","site":"Galanz","old":"ME21DG6300SRAA"},{"overview":"2.1 cu.ft OTR","sales":"SEA","type":"OTR","project":"ME70JM/30","item":"ME70J2130EAA","sra":"W16","rts":"W21","site":"Midea","old":"ME21DG6500MTAA"},{"overview":"2.1 cu.ft OTR","sales":"SEA","type":"OTR","project":"ME70JM/30","item":"ME70J2130RAA","sra":"W16","rts":"W21","site":"Midea","old":"ME21DG6500SRAA"},{"overview":"2.1 cu.ft OTR","sales":"SEA","type":"OTR","project":"ME70JM/30","item":"ME70J2130WAA","sra":"W16","rts":"W21","site":"Midea","old":"ME21DB650012AA"},{"overview":"Slim OTR","sales":"SEA","type":"OTR","project":"ME80JM/30S","item":"ME80J1230EAA","sra":"W16","rts":"W21","site":"Midea","old":"ME11F7510MT/AA"},{"overview":"Slim OTR","sales":"SEA","type":"OTR","project":"ME80JM/30S","item":"ME80J1230RAA","sra":"W16","rts":"W21","site":"Midea","old":"ME11A7510DS/AA"},{"overview":"Slim OTR","sales":"SEA","type":"OTR","project":"ME80JM/30S","item":"ME80J1230WAA","sra":"W16","rts":"W21","site":"Midea","old":"ME11CB751012AA"},{"overview":"Tulum NG 후드","sales":"SEA","type":"Hood","project":"NK40J/30","item":"NK40J30DWEAA","sra":"W19","rts":"W29","site":"Elica","old":"NK30R5000WG/AA"},{"overview":"Tulum NG 후드","sales":"SEA","type":"Hood","project":"NK40J/30","item":"NK40J30DWRAA","sra":"W19","rts":"W29","site":"Elica","old":"NK30R5000WS/AA"},{"overview":"Tulum NG 후드","sales":"SEA","type":"Hood","project":"NK40J/36","item":"NK40J36DWRAA","sra":"W19","rts":"W29","site":"Elica","old":"NK36R5000WS/AA"},{"overview":"New Lugano 후드","sales":"SEA","type":"Hood","project":"NK70J/30","item":"NK70J30DWEAA","sra":"W40","rts":"W48","site":"Elica","old":"-"},{"overview":"New Lugano 후드","sales":"SEA","type":"Hood","project":"NK70J/30","item":"NK70J30DWRAA","sra":"W40","rts":"W48","site":"Elica","old":"NK30CB700W33AA"},{"overview":"New Lugano 후드","sales":"SEA","type":"Hood","project":"NK70J/36","item":"NK70J36DWEAA","sra":"W40","rts":"W48","site":"Elica","old":"-"},{"overview":"New Lugano 후드","sales":"SEA","type":"Hood","project":"NK70J/36","item":"NK70J36DWRAA","sra":"W40","rts":"W48","site":"Elica","old":"NK36CB700W33AA"},{"overview":"New BIM","sales":"SEA","type":"BIM","project":"MQ40JM/22","item":"MS40J22RTR/AA","sra":"W4","rts":"W16","site":"Galanz","old":"MS19DG8500SRAA"},{"overview":"인덕션 쿡탑 80","sales":"SEA","type":"Cooktop","project":"CC80J/30H","item":"CC80J30F2DAA","sra":"W12","rts":"W23","site":"TSE","old":"NZ30K7880US/AA"},{"overview":"인덕션 쿡탑 80","sales":"SEA","type":"Cooktop","project":"CC80J/36H","item":"CC80J36F2DAA","sra":"W12","rts":"W23","site":"TSE","old":"NZ36K7880US/AA"},{"overview":"F/S 6311 신모델","sales":"SECA","type":"Range","project":"NFE70J/30","item":"NFE70J63XRAC","sra":"W24","rts":"","site":"TSE","old":""},{"overview":"1.6 cu.ft OTR","sales":"SECA","type":"OTR","project":"ME40JM/30","item":"ME40J1600RAC","sra":"W4","rts":"W11","site":"Midea","old":"ME16A4021AS/AC"},{"overview":"1.8 cu.ft OTR","sales":"SECA","type":"OTR","project":"ME70JM/30","item":"ME70J1800RAC","sra":"W4","rts":"W11","site":"Galanz","old":"ME17R7011ES/AC"},{"overview":"1.8 cu.ft OTR","sales":"SECA","type":"OTR","project":"ME70JM/30","item":"ME70J1801RAC","sra":"W21","rts":"","site":"Galanz","old":""},{"overview":"1.9 cu.ft OTR","sales":"SECA","type":"OTR","project":"ME70JM/30","item":"ME70J1920EAC","sra":"W4","rts":"W11","site":"Galanz","old":""},{"overview":"1.9 cu.ft OTR","sales":"SECA","type":"OTR","project":"ME70JM/30","item":"ME70J1920RAC","sra":"W4","rts":"W11","site":"Galanz","old":"ME21DG6300SRAC"},{"overview":"2.1 cu.ft OTR","sales":"SECA","type":"OTR","project":"ME70JM/30","item":"ME70J2130EAC","sra":"W17","rts":"W24","site":"Midea","old":""},{"overview":"2.1 cu.ft OTR","sales":"SECA","type":"OTR","project":"ME70JM/30","item":"ME70J2130RAC","sra":"W17","rts":"W26","site":"Midea","old":""},{"overview":"2.1 cu.ft OTR","sales":"SECA","type":"OTR","project":"ME70JM/30","item":"ME70J2130WAC","sra":"W17","rts":"W24","site":"Midea","old":""},{"overview":"Slim OTR","sales":"SECA","type":"OTR","project":"ME80JM/30S","item":"ME80J1230EAC","sra":"W17","rts":"W24","site":"Midea","old":"ME21DG6500MTAC"},{"overview":"Slim OTR","sales":"SECA","type":"OTR","project":"ME80JM/30S","item":"ME80J1230RAC","sra":"W17","rts":"W24","site":"Midea","old":"ME11A7510DS/AC"},{"overview":"Tulum NG 후드","sales":"SECA","type":"Hood","project":"NK40J/30","item":"NK40J30DWEAA","sra":"W19","rts":"W29","site":"Elica","old":"NK30R5000WG/AA"},{"overview":"Tulum NG 후드","sales":"SECA","type":"Hood","project":"NK40J/30","item":"NK40J30DWRAA","sra":"W19","rts":"W29","site":"Elica","old":"NK30R5000WS/AA"},{"overview":"New Lugano 후드","sales":"SECA","type":"Hood","project":"NK70J/30","item":"NK70J30DWEAA","sra":"W40","rts":"W48","site":"Elica","old":"-"},{"overview":"New Lugano 후드","sales":"SECA","type":"Hood","project":"NK70J/30","item":"NK70J30DWRAA","sra":"W40","rts":"W48","site":"Elica","old":"NK30CB700W33AA"},{"overview":"New Lugano 후드","sales":"SECA","type":"Hood","project":"NK70J/36","item":"NK70J36DWEAA","sra":"W40","rts":"W48","site":"Elica","old":"-"},{"overview":"New Lugano 후드","sales":"SECA","type":"Hood","project":"NK70J/36","item":"NK70J36DWRAA","sra":"W40","rts":"W48","site":"Elica","old":"NK36CB700W33AA"},{"overview":"New BIM","sales":"SECA","type":"BIM","project":"MQ40JM/22","item":"MS40J22RAR/A","sra":"W4","rts":"W16","site":"Galanz","old":"MS19DG8500SRAC"},{"overview":"New BIM","sales":"SECA","type":"BIM","project":"MQ40JM/22","item":"MA-B3040TKR/AA","sra":"W4","rts":"W16","site":"Galanz","old":"MA-TK8020TS/AA"},{"overview":"1.6 cu.ft OTR","sales":"SEA","type":"OTR","project":"ME40JM/30","item":"ME40J1600RAA","sra":"W53","rts":"W5","site":"Midea","old":""},{"overview":"1.8 cu.ft OTR","sales":"SEA","type":"OTR","project":"ME70JM/30","item":"ME70J1800RAA","sra":"W53","rts":"W5","site":"Midea","old":""},{"overview":"1.9 cu.ft OTR","sales":"SEA","type":"OTR","project":"ME70JM/30","item":"ME70J1920EAA","sra":"W53","rts":"W5","site":"Midea","old":""},{"overview":"Convection OTR","sales":"SEA","type":"OTR","project":"ME90JM/30","item":"ME90J1740RAA","sra":"W53","rts":"W5","site":"Midea","old":""},{"overview":"인덕션 쿡탑 80","sales":"SECA","type":"Cooktop","project":"CC80J/30H","item":"CC80J30F2DAA","sra":"W12","rts":"W23","site":"TSE","old":"NZ30K7880US/AA"},{"overview":"인덕션 쿡탑 80","sales":"SECA","type":"Cooktop","project":"CC80J/36H","item":"CC80J36F2DAA","sra":"W12","rts":"W23","site":"TSE","old":"NZ36K7880US/AA"},{"overview":"Dualvent OTR","sales":"SEA","type":"OTR","project":"ME80JM/30D","item":"ME80J2160RAA","sra":"W26","rts":"W30","site":"Midea","old":"ME80H2160RAA"},{"overview":"Dualvent OTR","sales":"SECA","type":"OTR","project":"ME80JM/30D","item":"ME80J2160RAC","sra":"W27","rts":"W34","site":"Midea","old":"ME80H2160RAC"}];
+
+function wk(s){ const m = /\d+/.exec(s || ''); return m ? parseInt(m[0], 10) : null; }
+const ROWS = RAW.map(r => ({
+  sales: (r.sales||'').trim(), type: (r.type||'').trim(), project: (r.project||'').trim(),
+  item: (r.item||'').trim(), sra: (r.sra||'').trim(), rts: (r.rts||'').trim(),
+  site: (r.site||'').trim(), old: (r.old||'').trim(), overview: (r.overview||'').trim(),
+  sraW: wk(r.sra), rtsW: wk(r.rts)
+}));
+const wkText = (y, w) => (y ? String(y).slice(2) + '년 ' : '') + 'W' + w;
+// Axis position 1 = 2026 W53 (SRA W53 belongs to 2026); position w + 1 = 2027 W w.
+// RTS weeks are 2027 unless they fall before SRA on the axis (then next year).
+ROWS.forEach(r => {
+  r.sraP = r.sraW == null ? null : (r.sraW === 53 ? 1 : r.sraW + 1);
+  r.sraY = r.sraW == null ? null : (r.sraW === 53 ? 2026 : 2027);
+  r.endP = r.rtsW == null ? null : r.rtsW + 1 + (r.rtsW + 1 < r.sraP ? 53 : 0);
+  r.endY = r.rtsW == null ? null : (r.endP > 54 ? 2028 : 2027);
+});
+
+const SALES_ORDER = ['SEA', 'SECA'];
+const SALES_COLOR = { SEA: '#2563eb', SECA: '#f59e0b' };
+const TYPE_ORDER = ['Cooktop', 'Range', 'Hood', 'OTR', 'BIM'];
+const AX = 60; // timeline axis: W1..W53 + next-year W1..W7
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
+const uniq = k => [...new Set(ROWS.map(r => r[k]).filter(Boolean))];
+const state = { overview: '', sales: '', type: '', site: '', q: '' };
+
+function fillToggle(el, values, key){
+  el.innerHTML = ['', ...values].map(v => `<button type="button" data-k="${key}" data-v="${esc(v)}" class="${state[key] === v ? 'on' : ''}">${v || '전체'}</button>`).join('');
+}
+const OV_ORDER = ['F/S 6311 신모델','1.6 cu.ft OTR','1.8 cu.ft OTR','1.9 cu.ft OTR','2.1 cu.ft OTR','Slim OTR','Convection OTR','Dualvent OTR','New BIM','인덕션 쿡탑 80','Tulum NG 후드','New Lugano 후드'];
+function renderFilterBtns(){
+  const ov = $('#fOverview');
+  ov.innerHTML = ['<option value="">전체</option>', ...[...OV_ORDER.filter(v => uniq('overview').includes(v)), ...uniq('overview').filter(v => !OV_ORDER.includes(v))].map(v => `<option value="${esc(v)}">${esc(v)}</option>`)].join('');
+  ov.value = state.overview;
+  fillToggle($('#fSales'), SALES_ORDER, 'sales');
+  fillToggle($('#fType'), TYPE_ORDER.filter(t => ROWS.some(r => r.type === t)), 'type');
+  fillToggle($('#fSite'), uniq('site').sort(), 'site');
+}
+
+function filtered(){
+  const q = state.q.trim().toUpperCase();
+  return ROWS.filter(r =>
+    (!state.overview || r.overview === state.overview) && (!state.sales || r.sales === state.sales) &&
+    (!state.type || r.type === state.type) &&
+    (!state.site || r.site === state.site) &&
+    (!q || (r.item + ' ' + r.project + ' ' + r.old).toUpperCase().includes(q)));
+}
+
+function countBy(rows, key){
+  const o = {}; rows.forEach(r => { o[r[key]] = (o[r[key]] || 0) + 1; }); return o;
+}
+
+function legend(el, items){
+  el.innerHTML = items.map(([k, c]) => `<span><span class="sw" style="background:${c}"></span>${esc(k)}</span>`).join('');
+}
+
+function renderKPIs(rows){
+  const sales = countBy(rows, 'sales');
+  const types = new Set(rows.map(r => r.type)).size;
+  const sites = new Set(rows.map(r => r.site)).size;
+  const projects = new Set(rows.map(r => r.project)).size;
+  const replaced = rows.filter(r => r.old && r.old !== '-').length;
+  const newOnly = rows.filter(r => r.old === '-').length;
+  const oldBlank = rows.filter(r => !r.old).length;
+  const rtsBlank = rows.filter(r => r.rtsW == null).length;
+  const kpis = [
+    { v: rows.length, l: '신모델 수', s: SALES_ORDER.map(s => `${s} ${sales[s] || 0}`).join(' · ') },
+    { v: types, l: '제품 유형', s: TYPE_ORDER.filter(t => rows.some(r => r.type === t)).join(' / ') },
+    { v: sites, l: '생산 사이트', s: [...new Set(rows.map(r => r.site))].filter(Boolean).join(' / ') },
+    { v: projects, l: '프로젝트 (제품군)', s: '' },
+    { v: replaced, l: '기존 모델 대체', s: `신규(-) ${newOnly} · 미입력 ${oldBlank}` },
+    { v: rtsBlank, l: 'RTS 주차 미입력', s: rtsBlank ? '<span class="warn">확인 필요</span>' : '모두 입력됨' }
+  ];
+  $('#kpis').innerHTML = kpis.map(k => `<div class="kpi"><div class="v">${k.v}</div><div class="l">${k.l}</div><div class="s">${k.s}</div></div>`).join('');
+}
+
+const TL_TYPES = ['Range', 'OTR', 'BIM', 'Cooktop', 'Hood'];
+function oxHtml(item){ return ''; }
+function mrtAttrs(item, project, base){ return base ? ` class="${base}"` : ''; }
+function monthRowHtml(){
+  const dayMs = 864e5;
+  const months = [];
+  for (let p = 1; p <= AX; p++) {
+    const d = new Date(Date.UTC(2027, 0, 1) + (p - 2) * 7 * dayMs); // position p starts here (p = 2 is 2027 W1)
+    const y = d.getUTCFullYear(), m = d.getUTCMonth() + 1, key = y * 100 + m;
+    const last = months[months.length - 1];
+    if (last && last.key === key) last.n++;
+    else months.push({ key, n: 1, start: p, label: (y !== 2027 ? String(y).slice(2) + '년 ' : '') + m + '월' });
+  }
+  return `<div class="tl-head"><div class="tl-label"></div><div class="tl-axis mo-row">${months.map(m => `<span class="mo" style="left:${(m.start - 1) / AX * 100}%;width:${m.n / AX * 100}%">${m.n >= 2 ? m.label : ''}</span>`).join('')}</div></div>`;
+}
+function pct(p){ return (p - 0.5) / AX * 100; } // center of axis position p
+function renderTimeline(rows){
+  const data = rows.filter(r => r.sraW != null).sort((a, b) =>
+    (TL_TYPES.indexOf(a.type) - TL_TYPES.indexOf(b.type)) || (a.sraP - b.sraP) || a.item.localeCompare(b.item));
+  const ticks = [2, 6, 10, 14, 18, 22, 26, 30, 34, 38, 42, 46, 50, 54]; // positions of 2027 W1, W5 ... W53
+  const head = monthRowHtml() + `<div class="tl-head"><div class="tl-label tl-cols"><span>개요</span><span>Type</span><span>Project</span><span>Item</span><span>Sales</span></div><div class="tl-axis">${ticks.map(p => `<span style="left:${pct(p)}%">W${p - 1}</span>`).join('')}</div></div>`;
+  const body = data.map(r => {
+    const col = SALES_COLOR[r.sales] || '#64748b';
+    const hasEnd = r.endP != null;
+    const close = hasEnd && (r.endP - r.sraP) < 8;
+    const bar = hasEnd ? `<div class="tl-bar" style="left:${pct(r.sraP)}%;width:${(r.endP - r.sraP) / AX * 100}%;background:${col}"></div>` : '';
+    const end = hasEnd ? `<div class="tl-end" style="left:${pct(r.endP)}%;border-color:${col}" title="RTS ${esc(wkText(r.endY, r.rtsW))}"></div>` : '';
+    const note = hasEnd ? '' : `<span class="muted" style="position:absolute;right:6px;top:21px;transform:translateY(-50%);font-size:11px">RTS 미입력</span>`;
+    const sraStyle = close ? 'transform:translateX(-100%);padding-right:6px;' : (r.sraP <= 2 ? 'transform:translateX(0);' : '');
+    const sraLbl = `<span class="wk-lbl" style="left:${pct(r.sraP)}%;${sraStyle}">${esc("W" + r.sraW)}</span>`;
+    const rtsLbl = hasEnd ? `<span class="wk-lbl" style="left:${pct(r.endP)}%;${close ? 'transform:none;padding-left:6px;' : ''}">${esc("W" + r.rtsW)}</span>` : '';
+    return `<div class="tl-row"><div class="tl-label" title="${esc(r.project)} / ${esc(r.item)}"><span class="muted">${esc(r.overview)}</span><span class="muted">${esc(r.type)}</span><span${mrtAttrs(r.item, r.project, "muted")}>${esc(r.project)}</span><b${mrtAttrs(r.item, r.project, "")}>${esc(r.item)}</b><span class="pill" style="background:${col}">${esc(r.sales)}</span></div>` +
+      `<div class="tl-track"><div class="tl-year" style="left:${1 / AX * 100}%"></div><div class="tl-year" style="left:${54 / AX * 100}%"></div>${bar}${sraLbl}${rtsLbl}` +
+      `<div class="tl-dot" style="left:${pct(r.sraP)}%;background:${col}" title="SRA ${esc(wkText(r.sraY, r.sraW))}"></div>${end}${note}</div></div>`;
+  }).join('');
+  $('#timeline').innerHTML = data.length ? head + body : '<div class="muted">해당 데이터 없음</div>';
+}
+function oldCell(v){
+  if (!v) return '<span class="warn">미입력</span>';
+  if (v === '-') return '<span class="muted">신규(-)</span>';
+  return esc(v);
+}
+function renderTable(rows){
+  $('#tbody').innerHTML = rows.map(r => `<tr>
+    <td>${esc(r.overview)}</td>
+    <td>${esc(r.type)}</td><td><span${mrtAttrs(r.item, r.project, "")}>${esc(r.project)}</span></td><td><b${mrtAttrs(r.item, r.project, "")}>${esc(r.item)}</b>${oxHtml(r.item)}</td><td><span class="pill" style="background:${SALES_COLOR[r.sales] || '#64748b'}">${esc(r.sales)}</span></td>
+    <td>${r.sraW != null ? esc(wkText(r.sraY, r.sraW)) : '<span class="warn">미입력</span>'}</td>
+    <td>${r.rtsW != null ? esc(wkText(r.endY, r.rtsW)) : '<span class="warn">미입력</span>'}</td>
+    <td>${esc(r.site)}</td><td>${oldCell(r.old)}</td></tr>`).join('') ||
+    '<tr><td colspan="9" class="muted">조건에 맞는 모델이 없습니다.</td></tr>';
+  $('#count').textContent = `${rows.length} / ${ROWS.length}개 표시`;
+}
+
+function render(){
+  const rows = filtered();
+  renderKPIs(rows);
+  renderTimeline(rows);
+  renderTable(rows);
+}
+
+function init(){
+  renderFilterBtns();
+  $('.filters').addEventListener('click', e => {
+    const b = e.target.closest('button[data-k]');
+    if (!b) return;
+    state[b.dataset.k] = b.dataset.v;
+    renderFilterBtns();
+    render();
+  });
+  $('#fQ').oninput = e => { state.q = e.target.value; render(); };
+  $('#fOverview').onchange = e => { state.overview = e.target.value; render(); };
+  $('#fReset').onclick = () => {
+    Object.assign(state, { overview: '', sales: '', type: '', site: '', q: '' });
+    renderFilterBtns();
+    $('#fQ').value = '';
+    render();
+  };
+  render();
+}
+init();
+</script>
+</body>
+</html>
